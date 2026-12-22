@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Adaptive icon foreground: the web/icon.svg mark scaled by 0.14 and centred on (54,54).
+     Its farthest point is about 32.4dp from the centre, so it stays inside the
+     66dp safe-zone circle (radius 33dp) of the 108dp layer. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:strokeColor="#fbf5e6"
+        android:strokeWidth="3.36"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M42.8,31.32L54,41.96L65.2,31.32" />
+    <path
+        android:fillColor="#ffc648"
+        android:pathData="M35.52,41.96H72.48A7.28,7.28 0 0 1 79.76,49.24V71.08A7.28,7.28 0 0 1 72.48,78.36H35.52A7.28,7.28 0 0 1 28.24,71.08V49.24A7.28,7.28 0 0 1 35.52,41.96Z" />
+    <path
+        android:fillColor="#1d1503"
+        android:pathData="M48.68,51.2L48.68,69.12L64.36,60.16Z" />
+</vector>

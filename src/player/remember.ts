@@ -1,4 +1,5 @@
 import type { Stream } from '../types.ts';
+import { httpGet } from '../host.ts';
 import type { PlayerEvents, VideoPlayer } from './engine.ts';
 import { isTouchyHost } from './manifest.ts';
 
@@ -89,14 +90,18 @@ export class RememberingPlayer implements VideoPlayer {
 
 /** Mở link trung gian và xem cuối cùng nó dẫn tới đâu. */
 export function locateByRequest(ask: (url: string) => string): Locate {
+  const found = (at: string) => (at && !isTouchyHost(at) ? at : undefined);
+  if (__ANDROID__) return (url) => httpGet(ask(url), 5000).then((r) => {
+    if (!r.status) return undefined;
+    return r.status !== 200 || r.body.indexOf('#EXTM3U') < 0 ? null : found(r.finalUrl);
+  });
   return (url) => new Promise((resolve) => {
     const x = new XMLHttpRequest();
     x.open('GET', ask(url));
     x.timeout = 5000;
     x.onload = () => {
       if (x.status !== 200 || x.responseText.indexOf('#EXTM3U') < 0) { resolve(null); return; }
-      const at = x.getResponseHeader('x-final-url') || x.responseURL;
-      resolve(at && !isTouchyHost(at) ? at : undefined);
+      resolve(found(x.getResponseHeader('x-final-url') || x.responseURL));
     };
     x.onerror = () => resolve(undefined);
     x.ontimeout = () => resolve(undefined);

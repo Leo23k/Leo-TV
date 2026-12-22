@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "node scripts/build.mjs --serve",
     "build": "node scripts/build.mjs",
+    "build:android": "node scripts/build.mjs --android",
     "snapshot": "node scripts/snapshot.mjs",
     "typecheck": "tsc --noEmit",
     "test": "node --test tests/*.test.mjs"

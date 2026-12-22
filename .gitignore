@@ -14,3 +14,13 @@ LeoTvWebApp/icon.png
 # Chứng chỉ ký app
 *.p12
 *.pwd
+# Android TV
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/app/src/main/assets/www/
+*.apk
+*.aab
+*.jks
+*.keystore

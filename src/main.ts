@@ -6,6 +6,8 @@ import { fetchSources } from './sources/fetch.ts';
 import { Engine, type EngineState, type VideoPlayer } from './player/engine.ts';
 import { Health } from './player/health.ts';
 import { AvPlayer } from './player/avplay.ts';
+import { AndroidPlayer } from './player/android.ts';
+import { leoHost } from './host.ts';
 import { BrowserPlayer, viaRelay } from './player/browser.ts';
 import { RememberingPlayer, locateByRequest } from './player/remember.ts';
 import { isTouchyHost, manifestHeight } from './player/manifest.ts';
@@ -43,7 +45,7 @@ let busyText = '';
 
 const health = new Health(Object.assign({}, snapshot.health as any, store.health()), (d) => { store.setHealth(d); });
 const player: VideoPlayer = new RememberingPlayer(
-  __BROWSER__ ? new BrowserPlayer($('video') as HTMLVideoElement) : new AvPlayer(),
+  __ANDROID__ ? new AndroidPlayer() : __BROWSER__ ? new BrowserPlayer($('video') as HTMLVideoElement) : new AvPlayer(),
   locateByRequest(__BROWSER__ ? viaRelay : (u) => u),
   store.places(), store.setPlaces,
 );
@@ -51,7 +53,9 @@ const engine = new Engine(player, health, onEngine, { isOnline });
 const guide = new Guide(getText, store.guideIds(), store.setGuideIds);
 
 function isOnline(): boolean {
-  if (!__BROWSER__) {
+  if (__ANDROID__) {
+    try { return LeoNative.isOnline(); } catch (e) { /* dùng cách dưới */ }
+  } else if (!__BROWSER__) {
     try { return webapis.network.getActiveConnectionType() !== webapis.network.NetworkActiveConnectionType.DISCONNECTED; } catch (e) { /* dùng cách dưới */ }
   }
   return navigator.onLine !== false;
@@ -565,6 +569,7 @@ function drawExit(): void {
 function closeExit(): void { view = 'watch'; $('exit').hidden = true; }
 function quit(): void {
   engine.stop();
+  if (__ANDROID__) { LeoNative.exit(); return; }
   try { tizen.application.getCurrentApplication().exit(); } catch (e) { closeExit(); }
 }
 
@@ -579,7 +584,10 @@ function favouriteUnderCursor(): void {
   else if (view === 'list' && itemList.focused && itemList.current && itemList.current.type === 'channel') toggleFavourite(itemList.current.channel);
 }
 
-function onKeyDown(ev: KeyboardEvent): void {
+/** Phím từ DOM, hoặc từ Android qua leoHost.onKey. */
+type KeyPress = Pick<KeyboardEvent, 'keyCode' | 'repeat' | 'preventDefault'>;
+
+function onKeyDown(ev: KeyPress): void {
   const k = keyOf(ev.keyCode);
   if (k === null) return;
   ev.preventDefault();
@@ -594,7 +602,7 @@ function onKeyDown(ev: KeyboardEvent): void {
   }
   press(k);
 }
-function onKeyUp(ev: KeyboardEvent): void {
+function onKeyUp(ev: KeyPress): void {
   if (keyOf(ev.keyCode) !== 'ok' || !okDown) return;
   okDown = false;
   clearTimeout(okTimer);
@@ -656,11 +664,12 @@ function tick(): void {
   $('clock').textContent = clockText(Date.now());
 }
 
-/** Trên máy tính: thu phóng khung 1920x1080 cho vừa cửa sổ, giữ đúng tỉ lệ 16:9. Tivi luôn đúng 1920x1080. */
+/** Máy tính và Android TV: thu phóng khung 1920x1080 cho vừa màn, giữ đúng tỉ lệ 16:9. Tivi Samsung luôn đúng 1920x1080. */
 function fitWindow(): void {
   const w = window.innerWidth, h = window.innerHeight;
   const k = Math.min(w / 1920, h / 1080);
-  document.documentElement.style.cssText = 'width:100%;height:100%;background:#000';
+  // Trên Android, hình nằm dưới WebView nên nền phải để trong suốt.
+  document.documentElement.style.cssText = 'width:100%;height:100%' + (__ANDROID__ ? '' : ';background:#000');
   document.body.style.cssText = `position:absolute;left:${(w - 1920 * k) / 2}px;top:${(h - 1080 * k) / 2}px;transform-origin:0 0;transform:scale(${k})`;
 }
 
@@ -668,9 +677,14 @@ function start(): void {
   applySettings();
   tick();
   setInterval(tick, 10000);
-  document.addEventListener('keydown', onKeyDown);
-  document.addEventListener('keyup', onKeyUp);
-  if (__BROWSER__) {
+  if (__ANDROID__) {
+    // Mọi phím điều khiển đều do Android gửi sang, không có sự kiện DOM.
+    leoHost().onKey = (keyCode, down, repeat) => (down ? onKeyDown : onKeyUp)({ keyCode, repeat: !!repeat, preventDefault() {} });
+  } else {
+    document.addEventListener('keydown', onKeyDown);
+    document.addEventListener('keyup', onKeyUp);
+  }
+  if (__BROWSER__ || __ANDROID__) {
     fitWindow();
     window.addEventListener('resize', fitWindow);
   } else {

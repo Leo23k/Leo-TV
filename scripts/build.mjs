@@ -1,5 +1,6 @@
 // node scripts/build.mjs          -> ghi vào LeoTvWebApp/ (bản cho tivi)
 // node scripts/build.mjs --serve  -> dist/ và mở máy chủ thử ở http://localhost:5178
+// node scripts/build.mjs --android -> giao diện cho app Android TV (android/app/src/main/assets/www)
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
@@ -9,15 +10,17 @@ import { startRelay } from './relay.mjs';
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const browser = process.argv.includes('--serve');
-const out = path.join(root, browser ? 'dist' : 'LeoTvWebApp');
+const android = process.argv.includes('--android');
+if (browser && android) throw new Error('Chỉ chọn một trong --serve và --android');
+const out = path.join(root, browser ? 'dist' : android ? 'android/app/src/main/assets/www' : 'LeoTvWebApp');
 fs.mkdirSync(path.join(out, 'css/fonts'), { recursive: true });
 
 await build({
   entryPoints: [path.join(root, 'src/main.ts')],
   outfile: path.join(out, 'main.js'),
   bundle: true, format: 'iife', target: 'chrome63', charset: 'utf8',
-  minify: !browser, define: { __BROWSER__: String(browser) },
-  // Bản cho tivi dùng AVPlay, không kèm hls.js.
+  minify: !browser, define: { __BROWSER__: String(browser), __ANDROID__: String(android) },
+  // Bản cho tivi dùng AVPlay, Android dùng ExoPlayer: không kèm hls.js.
   plugins: browser ? [] : [{ name: 'no-hls', setup(b) {
     b.onLoad({ filter: /player[\\/]browser\.ts$/ }, () => ({ contents: 'export class BrowserPlayer {}; export const viaRelay = (u) => u;', loader: 'ts' }));
   } }],
@@ -32,8 +35,9 @@ for (const w of [400, 600, 700]) for (const s of ['latin-ext', 'vietnamese', 'la
 }
 fs.writeFileSync(path.join(out, 'css/style.css'), fs.readFileSync(path.join(root, 'web/style.css'), 'utf8').replace('/*FONTS*/', () => fonts));
 fs.writeFileSync(path.join(out, 'index.html'), fs.readFileSync(path.join(root, 'web/index.html'), 'utf8')
-  .replace('<!--TV_SCRIPT-->', browser ? '' : '<script src="$WEBAPIS/webapis/webapis.js"></script>'.replace(/\$/g, '$$$$'))
-  .replace('<!--PLAYER-->', browser ? '<video id="video" playsinline></video>' : '<object id="av" type="application/avplayer"></object>'));
+  // Bản Android: hình do ExoPlayer vẽ bên dưới, trang không có thẻ phát.
+  .replace('<!--TV_SCRIPT-->', browser || android ? '' : '<script src="$WEBAPIS/webapis/webapis.js"></script>'.replace(/\$/g, '$$$$'))
+  .replace('<!--PLAYER-->', android ? '' : browser ? '<video id="video" playsinline></video>' : '<object id="av" type="application/avplayer"></object>'));
 fs.copyFileSync(path.join(root, 'web/icon.png'), path.join(out, 'icon.png'));
 console.log('Đã build vào', out, (fs.statSync(path.join(out, 'main.js')).size / 1024).toFixed(0) + ' KB');
 
