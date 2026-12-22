@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<widget xmlns="http://www.w3.org/ns/widgets" xmlns:tizen="http://tizen.org/ns/widgets" id="http://leotv.local/LeoTvWebApp" version="1.0.0" viewmodes="maximized">
+   <name>Leo TV</name>
+   <icon src="icon.png"></icon>
+   <content src="index.html"></content>
+   <access origin="*" subdomains="true"></access>
+   <feature name="http://tizen.org/feature/screen.size.normal.1080.1920"></feature>
+   <tizen:setting screen-orientation="landscape" context-menu="disable" background-support="disable" encryption="disable" install-location="auto" hwkey-event="enable"></tizen:setting>
+   <tizen:application id="CnVbzwZUvJ.LeoTvWebApp" package="CnVbzwZUvJ" required_version="5.0"></tizen:application>
+   <tizen:privilege name="http://tizen.org/privilege/internet"></tizen:privilege>
+   <tizen:privilege name="http://tizen.org/privilege/tv.inputdevice"></tizen:privilege>
+   <tizen:privilege name="http://developer.samsung.com/privilege/avplay"></tizen:privilege>
+   <tizen:privilege name="http://developer.samsung.com/privilege/network.public"></tizen:privilege>
+   <tizen:metadata key="http://tizen.org/metadata/app_ui_type/base_screen_resolution" value="extensive"></tizen:metadata>
+   <tizen:profile name="tv-samsung"></tizen:profile>
+</widget>

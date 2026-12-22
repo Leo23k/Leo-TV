@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1920">
+  <title>Leo TV</title>
+  <link rel="stylesheet" href="css/style.css">
+  <!--TV_SCRIPT-->
+</head>
+<body>
+  <!--PLAYER-->
+  <div id="idle"><img src="icon.png" alt=""></div>
+  <div id="waiting" hidden>Đang chờ mạng...</div>
+
+  <div id="message" hidden>
+    <h1 id="message-title"></h1>
+    <p id="message-body"></p>
+    <div id="message-bar" aria-hidden="true" hidden><div id="message-fill"></div></div>
+    <p id="message-hint"></p>
+  </div>
+
+  <div id="banner"></div>
+
+  <div id="panel">
+    <header><h1 id="panel-country"></h1><span id="clock"></span></header>
+    <div id="columns">
+      <div id="sides" role="listbox" aria-label="Danh mục"></div>
+      <div id="items" role="listbox" aria-label="Kênh"></div>
+    </div>
+    <footer id="panel-foot"></footer>
+  </div>
+
+  <div id="guide">
+    <header><h1 id="guide-title"></h1></header>
+    <div id="shows" role="listbox" aria-label="Lịch chiếu"></div>
+    <footer id="guide-foot"></footer>
+  </div>
+
+  <div id="dial" hidden><span id="dial-number"></span><span id="dial-name"></span></div>
+  <div id="toast" role="status"></div>
+
+  <div id="exit" role="dialog" aria-labelledby="exit-title" hidden>
+    <div class="dialog">
+      <h1 id="exit-title">Bạn muốn thoát Leo TV?</h1>
+      <div class="buttons"><div id="exit-stay" class="button">Xem tiếp</div><div id="exit-leave" class="button">Thoát</div></div>
+    </div>
+  </div>
+  <script src="main.js"></script>
+</body>
+</html>

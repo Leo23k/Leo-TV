@@ -1,0 +1,8 @@
+{
+  "compilerOptions": {
+    "target": "ES2017", "lib": ["ES2017", "DOM"], "module": "ESNext", "moduleResolution": "bundler",
+    "strict": true, "noEmit": true, "allowImportingTsExtensions": true, "resolveJsonModule": true,
+    "erasableSyntaxOnly": true, "noUnusedLocals": true, "skipLibCheck": true, "types": []
+  },
+  "include": ["src"]
+}

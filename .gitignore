@@ -1,0 +1,16 @@
+node_modules/
+dist/
+*.wgt
+Debug/
+Release/
+.vscode/
+.claude/
+# Do `npm run build` tạo ra
+LeoTvWebApp/css/
+LeoTvWebApp/index.html
+LeoTvWebApp/main.js
+LeoTvWebApp/icon.png
+*.code-workspace
+# Chứng chỉ ký app
+*.p12
+*.pwd
