@@ -7,7 +7,7 @@ App xem truyền hình cho tivi Samsung (Tizen 5.0 trở lên) và Android TV / 
 | `npm install` | Cài công cụ build |
 | `npm run dev` | Chạy thử trên máy tính tại http://localhost:5178 (mũi tên, Enter = OK, Esc = Back, phím số, PageUp/PageDown = CH) |
 | `npm run build` | Tạo bản cho tivi trong `LeoTvWebApp/` |
-| `npm run build:android` | Tạo giao diện cho app Android TV (xem bên dưới) |
+| `npm run build:android` | Tạo giao diện cho app Android TV (chỉ có ở nhánh `android-tv`, xem bên dưới) |
 | `npm test` / `npm run typecheck` | Kiểm thử / kiểm tra kiểu |
 | `npm run snapshot` | Cập nhật danh sách kênh đi kèm app |
 
@@ -46,7 +46,9 @@ https://github.com/Leo23k/Leo-TV/releases/latest/download/LeoTV.apk
 
 ### Dành cho người phát triển
 
-Phần giao diện, gộp kênh, tự đổi luồng và lịch chiếu dùng chung `src/` với bản Samsung. Thư mục `android/` chỉ có phần gốc: ExoPlayer phát hình, WebView trong suốt vẽ giao diện bên trên. Cách hai bên gọi nhau: [android/BRIDGE.md](android/BRIDGE.md).
+Mã nguồn bản Android TV ở nhánh [`android-tv`](https://github.com/Leo23k/Leo-TV/tree/android-tv); chuyển sang nhánh đó trước khi chạy các lệnh dưới đây.
+
+Phần giao diện, gộp kênh, tự đổi luồng và lịch chiếu dùng chung `src/` với bản Samsung. Thư mục `android/` chỉ có phần gốc: ExoPlayer phát hình, WebView trong suốt vẽ giao diện bên trên. Cách hai bên gọi nhau: [android/BRIDGE.md](https://github.com/Leo23k/Leo-TV/blob/android-tv/android/BRIDGE.md).
 
 Build cần Android SDK 36 và JDK 17 trở lên (Android Studio có sẵn, trỏ `JAVA_HOME` vào thư mục `jbr`):
 
