@@ -27,7 +27,24 @@ Bản thử trên máy tính cần thêm bộ chuyển tiếp ở cổng 5179 (`
 
 ## Android TV
 
-Tải APK ở [trang phát hành](https://github.com/Leo23k/Leo-TV/releases). Trên tivi, cho phép cài app từ nguồn không xác định rồi mở file APK.
+### Cài trên tivi
+
+Link tải bản mới nhất (sao chép được):
+
+```
+https://github.com/Leo23k/Leo-TV/releases/latest/download/LeoTV.apk
+```
+
+1. Trên tivi, mở Google Play, tìm và cài app **Downloader** (của AFTVnews).
+2. Mở Downloader, nhập link trên rồi bấm **Go**. Để khỏi gõ bằng điều khiển, dùng bàn phím của app **Google TV** trên điện thoại để dán link.
+3. Tải xong, bấm **Install**. Nếu tivi chặn, vào **Cài đặt**, bật quyền cài app cho **Downloader**, quay lại và bấm **Install** lần nữa.
+4. Bấm **Open**, hoặc mở **Leo TV** trong danh sách ứng dụng.
+
+- Play Protect có thể cảnh báo vì app không đến từ Google Play; chọn **Vẫn cài đặt** nếu bạn tải từ đúng link trên.
+- Có bản mới: tải lại từ link trên và cài đè, không cần gỡ bản cũ. Kênh yêu thích vẫn còn.
+- Không dùng **Code → Download ZIP**: đó là mã nguồn, không cài được. Tivi Samsung không cài được APK.
+
+### Dành cho người phát triển
 
 Phần giao diện, gộp kênh, tự đổi luồng và lịch chiếu dùng chung `src/` với bản Samsung. Thư mục `android/` chỉ có phần gốc: ExoPlayer phát hình, WebView trong suốt vẽ giao diện bên trên. Cách hai bên gọi nhau: [android/BRIDGE.md](android/BRIDGE.md).
 
