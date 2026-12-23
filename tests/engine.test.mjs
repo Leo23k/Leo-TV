@@ -94,10 +94,58 @@ test('hết luồng thì báo đúng lúc sẽ tự thử lại; link trung gian
   const link = 'https://dethich.pw/htv2/index.m3u8';
   engine.play(ch(s(link, 1080)));
   ev.onError('x');
-  assert.deepEqual([last.kind, last.retryAt - Date.now(), last.wait], ['failed', 15000, 15000]);
+  assert.deepEqual([last.kind, last.retryAt - Date.now(), last.wait], ['failed', 2000, 2000]);
   assert.ok(health.isResting(link));
-  t.mock.timers.tick(15000);
+  t.mock.timers.tick(2000);
   assert.equal(last.kind, 'opening');
   t.mock.timers.tick(15001);
   assert.ok(!health.data[link] || health.data[link].u - Date.now() <= 30000);
+});
+
+test('gọi lại sau 2, 4, 8 rồi 15 giây; mở lại kênh thì đếm từ đầu', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 1e12 });
+  let last, ev; const waits = [];
+  const engine = new Engine({ open(_s, _g, e) { ev = e; }, close() {} }, new Health({}, () => {}), (x) => { last = x; });
+  const c = ch(s('https://a', 1080));
+  engine.play(c);
+  for (let i = 0; i < 5; i++) { ev.onError('x'); waits.push(last.wait); t.mock.timers.tick(last.wait); }
+  assert.deepEqual(waits, [2000, 4000, 8000, 15000, 15000]);
+  engine.play(c); ev.onError('x');
+  assert.equal(last.wait, 2000);
+});
+
+test('luồng vừa xem được mà chập chờn: gọi lại đúng nó, bỏ qua link chưa từng chạy', (t) => {
+  const r = rig(t);
+  r.health.worked('https://a', 720);
+  r.engine.play(ch(s('https://a', 720), s('https://chet', 1080)));
+  assert.equal(r.opened[0], 'https://chet');
+  r.ev().onError('x'); r.ev().onError('x');
+  r.tick(2000); r.ev().onError('x'); r.tick(4000);
+  assert.deepEqual(r.opened.slice(2), ['https://a', 'https://a']);
+  r.ev().onPlaying(720);
+  assert.equal(r.health.isResting('https://a'), false);
+});
+
+test('gọi lại dồn dập chỉ tính một đợt lỗi; ba đợt không lên hình thì coi là chết', (t) => {
+  const r = rig(t);
+  const list = [s('https://chet', 1080), s('https://b', 720)];
+  for (let i = 0; i < 6; i++) r.health.failed('https://chet');
+  assert.equal(r.health.data['https://chet'].f, 1);
+  for (let i = 0; i < 2; i++) { r.tick(6 * 60000); r.health.failed('https://chet'); }
+  r.tick(7 * 3600000); r.health.failed('https://b');
+  assert.deepEqual(r.health.rank(list).map((x) => x.url), ['https://b', 'https://chet']);
+  r.health.worked('https://chet', 1080);
+  assert.equal(r.health.rank(list)[0].url, 'https://chet');
+});
+
+test('báo "chưa có nguồn" chỉ khi không luồng nào từng chạy', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 1e12 });
+  let last, ev; const health = new Health({ 'https://a': { h: 720, t: 1 } }, () => {});
+  const engine = new Engine({ open(_s, _g, e) { ev = e; }, close() {} }, health, (x) => { last = x; });
+  engine.play(ch(s('https://a', 720))); ev.onError('x');
+  assert.deepEqual([last.noSource, last.blip], [false, true]);
+  engine.play(ch(s('https://moi', 720))); ev.onError('x');
+  assert.equal(last.noSource, false);
+  t.mock.timers.tick(2000); ev.onError('x');
+  assert.equal(last.noSource, true);
 });

@@ -15,17 +15,18 @@ export interface VideoPlayer {
 
 export type EngineState =
   | { kind: 'opening' | 'switching' | 'playing' | 'buffering'; channel: Channel; height: number; index: number; total: number }
-  /** retryAt: lúc tự thử lại; wait: tổng thời gian nghỉ (ms). */
-  | { kind: 'failed' | 'offline'; channel: Channel; retryAt: number; wait: number };
+  /** retryAt: lúc tự thử lại; wait: tổng thời gian nghỉ (ms); blip: có thể chỉ trục trặc thoáng qua, đang gọi lại dồn. */
+  | { kind: 'failed' | 'offline'; channel: Channel; retryAt: number; wait: number; blip: boolean; noSource: boolean };
 
 export interface EngineOptions {
   startTimeout: number;
   stallTimeout: number;
-  retryDelay: number;
+  /** Nghỉ bao lâu trước mỗi lần thử lại; hết dãy thì lặp số cuối. */
+  retrySteps: number[];
   isOnline: () => boolean;
 }
 
-const DEFAULTS: EngineOptions = { startTimeout: 10000, stallTimeout: 10000, retryDelay: 15000, isOnline: () => true };
+const DEFAULTS: EngineOptions = { startTimeout: 10000, stallTimeout: 10000, retrySteps: [2000, 4000, 8000, 15000], isOnline: () => true };
 const STALL_WINDOW = 60000;
 const STALL_LIMIT = 4;
 
@@ -41,6 +42,7 @@ export class Engine {
   private height = 0;
   private started = false;
   private gentle = false;
+  private attempt = 0;
   private stalls: number[] = [];
   private timer: any = 0;
   private settleTimer: any = 0;
@@ -53,16 +55,24 @@ export class Engine {
   }
 
   play(channel: Channel): void {
+    this.attempt = 0;
+    this.begin(channel);
+  }
+
+  private begin(channel: Channel): void {
     this.channel = channel;
     this.queue = this.health.rank(channel.streams);
+    // Mấy lần gọi lại đầu chỉ hỏi luồng có triển vọng, khỏi mất thời gian chờ link chết.
+    if (this.isQuick()) {
+      const good = this.queue.filter((s) => this.health.isPromising(s.url));
+      if (good.length) this.queue = good;
+    }
     this.index = 0;
     this.gentle = false;
     this.open('opening');
   }
 
-  retry(): void {
-    if (this.channel) this.play(this.channel);
-  }
+  private isQuick(): boolean { return this.attempt > 0 && this.attempt < this.opt.retrySteps.length; }
 
   stop(): void {
     this.session++;
@@ -108,6 +118,7 @@ export class Engine {
         this.queue = [stream].concat(this.health.rank(this.channel.streams).filter((s) => s.url !== stream.url));
         this.index = 0;
         this.gentle = false;
+        this.attempt = 0;
       }, STALL_WINDOW);
     }
     this.health.worked(stream.url, height);
@@ -144,8 +155,15 @@ export class Engine {
   private pauseThenRetry(kind: 'failed' | 'offline'): void {
     this.stop();
     const id = this.session;
-    const wait = kind === 'offline' ? 5000 : this.opt.retryDelay;
-    this.notify({ kind, channel: this.channel!, retryAt: Date.now() + wait, wait });
-    this.timer = setTimeout(() => { if (id === this.session) this.retry(); }, wait);
+    const channel = this.channel!;
+    const steps = this.opt.retrySteps;
+    if (kind === 'failed') this.attempt++;
+    const wait = kind === 'offline' ? 5000 : steps[Math.min(this.attempt, steps.length) - 1];
+    this.notify({
+      kind, channel, retryAt: Date.now() + wait, wait,
+      blip: kind === 'failed' && this.isQuick(),
+      noSource: kind === 'failed' && this.attempt > 1 && !channel.streams.some((s) => this.health.isPromising(s.url)),
+    });
+    this.timer = setTimeout(() => { if (id === this.session) this.begin(channel); }, wait);
   }
 }
