@@ -109,7 +109,7 @@ async function surveyStreams(): Promise<void> {
     if (isTouchyHost(s.url)) continue;
     try {
       const h = manifestHeight(await getText(s.url, 8000));
-      if (h !== null) health.worked(s.url, h || undefined);
+      if (h !== null) health.worked(s.url, h || undefined, false);
     } catch (e) {
       if ((e as any).status >= 400) health.failed(s.url, SURVEY_REST);
     }
@@ -231,15 +231,17 @@ function showWaiting(): void {
   waitTimer = setTimeout(showWaiting, 500);
   const name = s.channel.name;
   const waited = Date.now() - tunedAt;
-  if (!('retryAt' in s)) {
+  // Đang gọi lại dồn thì giữ nguyên một thông báo, khỏi nhấp nháy đếm ngược 2 giây.
+  if (!('retryAt' in s) || (s.blip && !s.noSource)) {
     if (waited < WAIT_NOTICE) return; // mở nhanh thì khỏi báo
-    const way = s.total > 1 ? `Đang thử đường truyền ${s.index + 1}/${s.total}` : 'Đang gọi lại nguồn phát';
+    const way = 'total' in s && s.total > 1 ? `Đang thử đường truyền ${s.index + 1}/${s.total}` : 'Đang gọi lại nguồn phát';
     showMessage(`Đang tìm hình cho ${name}`, `${way}, đã chờ ${Math.round(waited / 1000)} giây`, 'Có hình là tự hiện, không cần bấm gì.', 0);
     return;
   }
   const left = Math.max(0, s.retryAt - Date.now());
   const again = left > 0 ? `Tự thử lại sau ${Math.ceil(left / 1000)} giây` : 'Đang thử lại...';
   if (s.kind === 'offline') showMessage('Tivi chưa có mạng', again, 'Kiểm tra dây mạng hoặc Wi-Fi.', left / s.wait);
+  else if (s.noSource) showMessage(`${name} hiện chưa có nguồn phát`, 'Bấm Lên / Xuống để sang kênh khác.', left > 0 ? `App vẫn tự thử lại sau ${Math.ceil(left / 1000)} giây.` : 'App đang thử lại...', left / s.wait);
   else showMessage(`${name} tạm thời chưa có hình`, again, 'Có thể chờ, hoặc bấm Lên / Xuống để sang kênh khác.', left / s.wait);
 }
 function showMessage(title: string, body: string, note: string, left: number): void {
